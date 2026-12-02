@@ -69,7 +69,7 @@ export function Education() {
                 </div>
 
                 {/* Subtle enrolment status — the dot reuses the shared
-                    `pulse-dot` keyframes so it behaves like the hero badge. */}
+                    `pulse-dot` keyframes for a soft breathing effect. */}
                 <span className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent-text">
                   <span
                     aria-hidden

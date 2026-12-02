@@ -15,7 +15,8 @@ const SECTION_IDS = sectionLinks.map((link) => link.href.replace("#", ""));
  * Grid strength per region, so the texture supports the page instead of
  * competing with it:
  *
- * - `home` keeps the original full-strength `.bg-grid` (slightly more visible),
+ * - `home` runs just below full strength so the texture supports the hero
+ *   without competing with the copy,
  * - `about` / `skills` / `education` drop to a subtle backdrop,
  * - `projects` / `contact` — and, through the scroll spy, the footer that
  *   follows them — stay very subtle so cards, screenshots and forms win.
@@ -24,7 +25,7 @@ const SECTION_IDS = sectionLinks.map((link) => link.href.replace("#", ""));
  * `.bg-grid` lines, so light and dark themes inherit the texture unchanged.
  */
 const GRID_OPACITY: Record<string, number> = {
-  home: 1,
+  home: 0.7,
   about: 0.6,
   skills: 0.6,
   education: 0.6,

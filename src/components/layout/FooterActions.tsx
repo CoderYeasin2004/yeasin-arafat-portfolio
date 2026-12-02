@@ -9,17 +9,14 @@ interface FooterActionsProps {
 }
 
 /**
- * Footer corner utilities — availability status + back-to-top control.
+ * Footer corner utility — back-to-top control.
  *
  * Sits in the otherwise empty end of the copyright bar. Kept as a small
- * client island so the footer itself can remain a Server Component:
- *
- * - the status dot reuses the shared `pulse-dot` keyframes (green = open to
- *   work) and drops the animation entirely when the visitor prefers reduced
- *   motion,
- * - the button scrolls smoothly back to the `#home` section — falling back
- *   to the top of the document if that section is missing — and honours the
- *   same reduced-motion preference.
+ * client island so the footer itself can remain a Server Component: the
+ * button scrolls smoothly back to the `#home` section — falling back to the
+ * top of the document if that section is missing — and honours the
+ * visitor's reduced-motion preference for both the scroll and the hover/tap
+ * feedback.
  */
 export function FooterActions({ className }: FooterActionsProps) {
   const reduceMotion = useReducedMotion() ?? false;
@@ -37,17 +34,7 @@ export function FooterActions({ className }: FooterActionsProps) {
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2", className)}>
-      {/* Availability widget */}
-      <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">
-        <span
-          aria-hidden
-          className="size-1.5 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_8px_rgb(16_185_129_/_0.75)] dark:bg-emerald-400"
-          style={reduceMotion ? undefined : { animation: "pulse-dot 2.4s ease-in-out infinite" }}
-        />
-        Available for opportunities
-      </p>
-
+    <div className={cn("flex items-center", className)}>
       {/* Back to top */}
       <motion.button
         type="button"

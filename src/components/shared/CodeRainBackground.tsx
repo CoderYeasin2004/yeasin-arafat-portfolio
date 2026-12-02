@@ -34,15 +34,16 @@ const PALETTES: Record<ThemeMode, Palette> = {
  *   slightly more present effect,
  * - `base` for the rest of the page, where content must stay readable.
  *
- * Light mode was raised (0.26/0.09 → 0.38/0.16) to give the rain real
- * presence there; dark values are unchanged. Both stay low enough that body
- * text (near-black on near-white in light mode) keeps its contrast, and cards,
- * project screenshots and form fields are opaque surfaces that sit above the
- * layer anyway.
+ * Both peaks are deliberately low so the field reads as atmosphere rather
+ * than content: the hero copy leads and the rain never competes with it.
+ * Light mode peaks a little lower than dark so the deeper blues don't wash
+ * out the near-white background. Everywhere, body text keeps its contrast,
+ * and cards, project screenshots and form fields are opaque surfaces that
+ * sit above the layer anyway.
  */
 const OPACITY: Record<ThemeMode, { peak: number; base: number }> = {
-  dark: { peak: 0.5, base: 0.17 },
-  light: { peak: 0.38, base: 0.16 },
+  dark: { peak: 0.34, base: 0.17 },
+  light: { peak: 0.27, base: 0.16 },
 };
 
 /**

@@ -1,48 +1,28 @@
-import { Layers, Rocket, Server, Sparkles, LayoutTemplate } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { Reveal } from "@/components/shared/Reveal";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { profile } from "@/data/profile";
 
-/** Professional focus areas displayed as information cards. */
-interface FocusCard {
-  title: string;
-  description: string;
-  icon: LucideIcon;
-}
-
-const focusCards: FocusCard[] = [
-  {
-    title: "Frontend Development",
-    description:
-      "React and Next.js with TypeScript to build fast, component-driven and accessible interfaces.",
-    icon: LayoutTemplate,
-  },
-  {
-    title: "Backend Development",
-    description:
-      "Node.js and Express.js APIs that are reliable, well structured and easy to extend.",
-    icon: Server,
-  },
-  {
-    title: "Responsive UI",
-    description:
-      "Mobile-first layouts and thoughtful typography that feel natural on every screen size.",
-    icon: Layers,
-  },
-  {
-    title: "Scalable Applications",
-    description:
-      "MongoDB data modelling and maintainable architecture designed to grow with the product.",
-    icon: Rocket,
-  },
+/**
+ * Compact stack summary shown in the right-hand column.
+ *
+ * Every entry mirrors the real tools recorded in `skills.ts` — a scannable
+ * overview of what this developer works with, deliberately kept shorter than
+ * the full Skills section so the two never repeat each other.
+ */
+const focusGroups: { label: string; items: string[] }[] = [
+  { label: "Frontend", items: ["React", "Next.js", "TypeScript"] },
+  { label: "Backend", items: ["Node.js", "Express.js"] },
+  { label: "Database", items: ["MongoDB"] },
+  { label: "Authentication", items: ["Better Auth"] },
+  { label: "UI Tools", items: ["shadcn/ui", "HeroUI", "DaisyUI"] },
 ];
 
 /**
  * About section (`#about`).
  *
- * Uses only the supplied developer profile — no invented experience,
- * education or metrics. The cards summarise the core focus areas.
+ * Two short profile paragraphs on the left; a single quiet card of labelled
+ * rows on the right instead of a grid of decorative tiles. Uses only the
+ * supplied developer profile — no invented experience, education or metrics.
  */
 export function About() {
   return (
@@ -54,63 +34,36 @@ export function About() {
           description="A short introduction to how I work, what I build and what I care about as a developer."
         />
 
-        <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+        <div className="mt-14 grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
           {/* Written introduction */}
-          <Reveal className="space-y-6">
-            <div className="surface-card relative rounded-2xl p-7">
-              <div
-                aria-hidden
-                className="gradient-line absolute top-0 left-7 h-px w-16"
-              />
-              <p className="text-lg font-medium text-foreground/90">
-                Hi, I&apos;m {profile.name} — a {profile.role} who loves turning
-                ideas into polished digital products.
-              </p>
-              <div className="mt-5 space-y-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {profile.about.map((paragraph) => (
-                  <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-                ))}
-              </div>
-            </div>
-
-            {/* Continuous-learning highlight */}
-            <div className="flex items-start gap-3 rounded-2xl border border-accent/25 bg-accent/[0.07] p-5">
-              <Sparkles
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-accent-text"
-              />
-              <p className="text-sm leading-relaxed text-foreground/85">
-                <span className="font-semibold text-accent-text">
-                  Continuous learning:
-                </span>{" "}
-                I regularly explore modern web technologies and tooling so the
-                solutions I ship stay current, maintainable and fun to use.
-              </p>
-            </div>
+          <Reveal className="space-y-5">
+            <p className="max-w-xl text-lg leading-relaxed text-foreground/90 sm:text-xl">
+              {profile.about[0]}
+            </p>
+            <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              {profile.about[1]}
+            </p>
           </Reveal>
 
-          {/* Focus area cards */}
-          <div className="grid gap-5 sm:grid-cols-2">
-            {focusCards.map((card, index) => {
-              const Icon = card.icon;
-
-              return (
-                <Reveal key={card.title} delay={index * 0.08}>
-                  <article className="surface-card glow-on-hover h-full rounded-2xl p-6">
-                    <div className="inline-flex size-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/15 text-accent-text ring-1 ring-accent/30">
-                      <Icon aria-hidden className="size-5" />
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold text-foreground">
-                      {card.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      {card.description}
-                    </p>
-                  </article>
-                </Reveal>
-              );
-            })}
-          </div>
+          {/* Developer focus — labelled rows separated by hairlines, no icons
+              or nested boxes, so the section stays one calm surface. */}
+          <Reveal delay={0.12}>
+            <dl className="surface-card divide-y divide-border/70 rounded-2xl px-6 sm:px-7">
+              {focusGroups.map((group) => (
+                <div
+                  key={group.label}
+                  className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:gap-6"
+                >
+                  <dt className="text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase sm:w-36 sm:shrink-0">
+                    {group.label}
+                  </dt>
+                  <dd className="text-sm text-foreground/85 sm:text-[15px]">
+                    {group.items.join(" · ")}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
         </div>
       </div>
     </section>

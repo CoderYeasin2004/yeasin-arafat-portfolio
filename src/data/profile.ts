@@ -14,19 +14,16 @@ export const profile = {
   role: "Full Stack Developer",
   level: "Intermediate",
   greeting: "Hello, I'm",
-  tagline: "Building Modern Digital Experiences With Code, Creativity & Innovation.",
   description:
     "I am a Full Stack Developer passionate about building modern, scalable, and user-friendly web applications using modern technologies.",
-  /** Small pulsing indicator in the hero. */
+  /** Work-availability note shown in the contact section. */
   availability: {
-    label: "Available for new opportunities",
     note: "Open to freelance, contract and full-time work",
   },
   /** Two short paragraphs for the About section. */
   about: [
-    "I am a Full Stack Developer who enjoys turning ideas into fast, accessible and polished web products. My focus is on writing clean, maintainable code and crafting interfaces that feel great on every device.",
-    "On the frontend I work with React and Next.js, TypeScript and modern CSS to build responsive, component-driven user interfaces. On the backend I use Node.js and Express.js with MongoDB to design reliable APIs and data flows.",
-    "I am continuously learning and adopting modern web technologies — from authentication with Better Auth to UI libraries like HeroUI, shadcn/ui and DaisyUI — so that every project ships with a strong foundation and a smooth user experience.",
+    "Hi, I'm Md Yeasin Arafat, a Full Stack Developer who enjoys building modern web applications. On the frontend I work with React, Next.js and TypeScript, shaping component-driven interfaces that feel fast and natural to use.",
+    "On the backend I use Node.js, Express.js and MongoDB to design reliable APIs and data flows. I care about clean code and maintainable architecture, and I'm always learning modern technologies to keep up with a fast-moving ecosystem.",
   ],
   /**
    * Contact email used by the contact form's mailto fallback.
