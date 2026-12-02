@@ -3,10 +3,18 @@
 import { useReducedMotion } from "motion/react";
 import { useTheme } from "next-themes";
 import { useEffect, useRef } from "react";
+import { sectionLinks } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 /** Colour scheme currently applied to <html>. */
 type ThemeMode = "dark" | "light";
+
+/**
+ * Section ids whose opacity level is known — derived at module scope so the
+ * reference stays stable and the effect inside the component never rebuilds
+ * its look-up table (same pattern as `GridBackground`).
+ */
+const SECTION_IDS: string[] = sectionLinks.map((link) => link.href.replace("#", ""));
 
 interface Palette {
   /** Colour of the falling stream. */
@@ -29,21 +37,47 @@ const PALETTES: Record<ThemeMode, Palette> = {
 };
 
 /**
- * Wrapper opacity per theme:
+ * Wrapper opacity per theme, keyed by section:
+ *
  * - `peak` while the hero (`#home`) fills the viewport — the hero earns a
  *   slightly more present effect,
- * - `base` for the rest of the page, where content must stay readable.
+ * - `sections` for every other section, kept in the "very subtle" band so the
+ *   rain reads as atmosphere behind prose and never competes with content,
+ * - `projects` sits at the bottom of that band so screenshots stay the focus,
+ * - `fallback` covers any region without a known section (e.g. the footer).
  *
- * Both peaks are deliberately low so the field reads as atmosphere rather
- * than content: the hero copy leads and the rain never competes with it.
- * Light mode peaks a little lower than dark so the deeper blues don't wash
- * out the near-white background. Everywhere, body text keeps its contrast,
- * and cards, project screenshots and form fields are opaque surfaces that
- * sit above the layer anyway.
+ * Values are deliberately low: the layer should suggest a developer identity,
+ * not perform. Light mode runs roughly half as strong as dark because the
+ * deeper blues would otherwise wash out the near-white `--background`, and in
+ * both themes cards, screenshots and form fields are opaque surfaces sitting
+ * above the layer anyway.
  */
-const OPACITY: Record<ThemeMode, { peak: number; base: number }> = {
-  dark: { peak: 0.34, base: 0.17 },
-  light: { peak: 0.27, base: 0.16 },
+const SECTION_OPACITY: Record<
+  ThemeMode,
+  { peak: number; fallback: number; sections: Record<string, number> }
+> = {
+  dark: {
+    peak: 0.26,
+    fallback: 0.07,
+    sections: {
+      about: 0.07,
+      skills: 0.07,
+      education: 0.07,
+      projects: 0.05,
+      contact: 0.06,
+    },
+  },
+  light: {
+    peak: 0.14,
+    fallback: 0.035,
+    sections: {
+      about: 0.035,
+      skills: 0.035,
+      education: 0.035,
+      projects: 0.025,
+      contact: 0.03,
+    },
+  },
 };
 
 /**
@@ -204,7 +238,7 @@ function createColumns(columns: Column[], width: number, height: number): void {
       x,
       fontSize,
       lineHeight,
-      speed: 22 + size * 40 + Math.random() * 16,
+      speed: 18 + size * 34 + Math.random() * 14,
       depth: 0.45 + size * 0.4 + Math.random() * 0.15,
       accent: Math.random() < 0.12,
       length,
@@ -213,7 +247,9 @@ function createColumns(columns: Column[], width: number, height: number): void {
       head: Math.random() * (height + length * lineHeight) - length * lineHeight,
     });
 
-    x += fontSize * 3 + 24 + Math.random() * 30;
+    // Generous gaps keep the field sparse — roughly a fifth fewer streams
+    // than a tight layout, so glyphs never crowd each other or the copy.
+    x += fontSize * 3.4 + 32 + Math.random() * 34;
   }
 }
 
@@ -288,9 +324,9 @@ function drawScene(
 interface CodeRainBackgroundProps {
   /** Extra classes merged onto the fixed wrapper. */
   className?: string;
-  /** Opacity while the hero fills the viewport (defaults per theme). */
+  /** Overrides the hero peak opacity (defaults to the theme's value). */
   peakOpacity?: number;
-  /** Opacity for the rest of the page (defaults per theme). */
+  /** Overrides the resting opacity of every non-hero section. */
   baseOpacity?: number;
 }
 
@@ -299,9 +335,14 @@ interface CodeRainBackgroundProps {
  *
  * A single, site-wide HTML canvas fixed behind every section (`-z-10` +
  * `pointer-events-none`, so buttons, links, forms and navigation are never
- * affected). Streams fall at different speeds, sizes and opacities for depth,
- * and the layer fades between a `peak` (hero in view) and a `base` (rest of
- * the page) opacity on scroll so content stays readable.
+ * affected). Streams fall at different speeds, sizes and opacities for depth.
+ *
+ * Visibility is tuned per section: the hero reaches the theme's `peak` in
+ * proportion to how much of the viewport it fills, while every other section
+ * rests at its own very faint level (`SECTION_OPACITY`) — prose stays
+ * readable and project screenshots keep the stage. The layer eases toward its
+ * target rather than snapping, so crossing a section boundary reads as a
+ * calm fade.
  *
  * The canvas adapts to device pixel ratio (capped at 2×), rebuilds on resize,
  * pauses when the tab is hidden and renders a single static frame — no
@@ -334,41 +375,88 @@ export function CodeRainBackground({
     if (!ctx) return;
 
     const palette = PALETTES[mode];
-    const opacity = {
-      peak: peakOpacity ?? OPACITY[mode].peak,
-      base: baseOpacity ?? OPACITY[mode].base,
-    };
+    const theme = SECTION_OPACITY[mode];
+    const peak = peakOpacity ?? theme.peak;
 
     const columns = columnsRef.current;
     const fontFamily = resolveFontFamily();
     // Canvas geometry persists across effect re-runs (e.g. theme changes).
     const size = sizeRef.current;
 
+    // The hero and the section blocks never move between renders, so they are
+    // resolved once per effect instead of on every scroll frame.
+    const hero = document.getElementById("home");
+    const sectionElements = SECTION_IDS.map((id) => document.getElementById(id)).filter(
+      (element): element is HTMLElement => element !== null,
+    );
+
     let frameId = 0;
     let scrollFrameId = 0;
     let running = false;
     let lastTime = 0;
 
-    /** Layer opacity: hero-dominant while it is on screen, subtle elsewhere. */
-    const applyOpacity = () => {
-      let value = opacity.base;
+    /** Desired wrapper opacity for the current scroll position. */
+    let targetOpacity = theme.fallback;
+    /** Smoothed value painted so far — eased toward the target each frame. */
+    let currentOpacity = theme.fallback;
+    /** Last value written to the DOM, so idle frames touch nothing. */
+    let painted = "";
 
-      if (!prefersReduced) {
-        const hero = document.getElementById("home");
+    const writeOpacity = (value: number) => {
+      const next = value.toFixed(3);
+      if (next === painted) return;
+      painted = next;
+      wrapper.style.opacity = next;
+    };
 
-        if (hero) {
-          const rect = hero.getBoundingClientRect();
-          const viewHeight = window.innerHeight || 1;
-          const viewportSpan = Math.min(viewHeight, Math.max(rect.height, 1));
-          const visible =
-            Math.min(rect.bottom, viewHeight) - Math.max(rect.top, 0);
-          const ratio = Math.min(Math.max(visible / viewportSpan, 0), 1);
+    /**
+     * Target opacity for the current scroll position:
+     *
+     * - the section crossing the viewport middle sets the faint resting
+     *   level for that part of the page,
+     * - while the hero is on screen, its visible share of the viewport lifts
+     *   the layer toward the theme's `peak`.
+     *
+     * `max` blends the two, so the value stays continuous when the active
+     * section flips from `home` to `about` in mid-scroll.
+     */
+    const computeTarget = (): number => {
+      const viewHeight = window.innerHeight || 1;
+      let heroRatio = 0;
 
-          value = opacity.base + (opacity.peak - opacity.base) * ratio;
-        }
+      if (hero) {
+        const rect = hero.getBoundingClientRect();
+        const viewportSpan = Math.min(viewHeight, Math.max(rect.height, 1));
+        const visible =
+          Math.min(rect.bottom, viewHeight) - Math.max(rect.top, 0);
+        heroRatio = Math.min(Math.max(visible / viewportSpan, 0), 1);
       }
 
-      wrapper.style.opacity = value.toFixed(3);
+      const middle = viewHeight / 2;
+      let activeId = "";
+
+      for (const element of sectionElements) {
+        const rect = element.getBoundingClientRect();
+        if (rect.top <= middle && rect.bottom > middle) {
+          activeId = element.id;
+          break;
+        }
+        // Remember the last section starting above the middle so regions
+        // without a known id (e.g. the footer) fall back to the one above.
+        if (rect.top <= middle) activeId = element.id;
+      }
+
+      const resting =
+        baseOpacity ?? theme.sections[activeId] ?? theme.fallback;
+
+      return Math.max(resting, peak * heroRatio);
+    };
+
+    /** Computes the target and paints it at once (mount, resize, theme). */
+    const applyOpacity = () => {
+      targetOpacity = computeTarget();
+      currentOpacity = targetOpacity;
+      writeOpacity(currentOpacity);
     };
 
     /** Sizes the backing store to the viewport and lays out the streams. */
@@ -417,6 +505,15 @@ export function CodeRainBackground({
         }
       }
 
+      // Ease the layer toward the section's target opacity so crossing a
+      // section boundary fades instead of snapping. Unchanged values are
+      // skipped inside `writeOpacity`, so a settled layer costs nothing.
+      currentOpacity += (targetOpacity - currentOpacity) * Math.min(1, delta * 6);
+      if (Math.abs(targetOpacity - currentOpacity) < 0.0004) {
+        currentOpacity = targetOpacity;
+      }
+      writeOpacity(currentOpacity);
+
       drawScene(ctx, columns, palette, size.width, size.height, fontFamily);
       frameId = requestAnimationFrame(frame);
     };
@@ -434,13 +531,21 @@ export function CodeRainBackground({
       cancelAnimationFrame(frameId);
     };
 
-    /** RAF-throttled scroll handler — only ever touches opacity. */
+    /** RAF-throttled scroll handler — only ever recomputes the target. */
     const onScroll = () => {
       if (scrollFrameId) return;
 
       scrollFrameId = requestAnimationFrame(() => {
         scrollFrameId = 0;
-        applyOpacity();
+        targetOpacity = computeTarget();
+
+        // With reduced motion there is no animation loop to paint the new
+        // value, so it is written straight away (opacity alone is not motion
+        // and still tracks the page, exactly like the grid layer does).
+        if (prefersReduced) {
+          currentOpacity = targetOpacity;
+          writeOpacity(currentOpacity);
+        }
       });
     };
 
@@ -457,9 +562,10 @@ export function CodeRainBackground({
     const observer = new ResizeObserver(() => resize());
     observer.observe(wrapper);
 
-    if (!prefersReduced) {
-      window.addEventListener("scroll", onScroll, { passive: true });
-    }
+    // Always listening: the resting level depends on which section is in
+    // view, and the handler itself is RAF-throttled and writes nothing but
+    // the wrapper opacity.
+    window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
@@ -468,6 +574,8 @@ export function CodeRainBackground({
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      // Falls back to the wrapper's `opacity-0` default, so a re-running or
+      // unmounting effect can never leave a full-strength frame behind.
       wrapper.style.opacity = "";
     };
   }, [mode, prefersReduced, peakOpacity, baseOpacity]);
@@ -477,7 +585,10 @@ export function CodeRainBackground({
       ref={wrapperRef}
       aria-hidden
       className={cn(
-        "no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden",
+        // `opacity-0` is the pre-hydration default: the effect paints the
+        // real value inline, so the layer can never flash at full strength
+        // before the canvas is ready.
+        "no-print pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-0",
         className,
       )}
     >

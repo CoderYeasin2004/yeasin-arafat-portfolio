@@ -20,10 +20,12 @@ export const profile = {
   availability: {
     note: "Open to freelance, contract and full-time work",
   },
-  /** Two short paragraphs for the About section. */
+  /** Four short paragraphs for the About section, in reading order. */
   about: [
-    "Hi, I'm Md Yeasin Arafat, a Full Stack Developer who enjoys building modern web applications. On the frontend I work with React, Next.js and TypeScript, shaping component-driven interfaces that feel fast and natural to use.",
-    "On the backend I use Node.js, Express.js and MongoDB to design reliable APIs and data flows. I care about clean code and maintainable architecture, and I'm always learning modern technologies to keep up with a fast-moving ecosystem.",
+    "Hi, I'm Md Yeasin Arafat, a Full Stack Developer who enjoys turning ideas into complete, functional web applications. I love working on both sides of development — crafting intuitive, responsive user interfaces and building the backend systems that power them.",
+    "I'm interested in solving real-world problems through technology. I value clean, maintainable code, thoughtful problem-solving, and creating applications that are both useful and enjoyable to use. I believe there's always something new to learn, and I continuously work on improving my skills as a developer.",
+    "Currently, I'm pursuing a Diploma in Computer Technology at Greenland Polytechnic Institute. My goal is to grow as a professional Full Stack Developer and contribute to building meaningful digital products.",
+    "Beyond coding, I enjoy watching movies and anime — a little time away from the editor keeps things interesting.",
   ],
   /**
    * Contact email used by the contact form's mailto fallback.

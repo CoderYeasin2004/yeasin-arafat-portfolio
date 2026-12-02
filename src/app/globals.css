@@ -378,11 +378,21 @@
    DECORATIVE BACKGROUNDS
    ========================================================================= */
 
-/** Faint engineering-grid texture — rendered site-wide by <GridBackground />. */
+/**
+ * Faint engineering-grid texture — rendered site-wide by <GridBackground />.
+ *
+ * Deliberately thin and low-contrast: 1px slate lines at 13% alpha over
+ * 48px cells. That is enough to read as a blueprint in the hero (where the
+ * wrapper runs strongest) while staying well under the threshold of text
+ * interference everywhere else. The same value serves both themes — soft
+ * blue-gray on the light background, a quiet sheen on Midnight Blue — and
+ * the radial mask fades the grid out toward the lower viewport so it never
+ * crowds content.
+ */
 .bg-grid {
   background-image:
-    linear-gradient(rgb(100 116 139 / 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(100 116 139 / 0.16) 1px, transparent 1px);
+    linear-gradient(rgb(100 116 139 / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(100 116 139 / 0.13) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 75% 65% at 50% 0%, black 40%, transparent 100%);
 }

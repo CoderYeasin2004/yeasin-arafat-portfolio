@@ -15,26 +15,28 @@ const SECTION_IDS = sectionLinks.map((link) => link.href.replace("#", ""));
  * Grid strength per region, so the texture supports the page instead of
  * competing with it:
  *
- * - `home` runs just below full strength so the texture supports the hero
- *   without competing with the copy,
- * - `about` / `skills` / `education` drop to a subtle backdrop,
+ * - `home` is the one place the grid is meant to be noticed — subtle but
+ *   present, anchoring the hero,
+ * - `about` / `skills` / `education` drop to a very faint backdrop that never
+ *   fights prose,
  * - `projects` / `contact` — and, through the scroll spy, the footer that
- *   follows them — stay very subtle so cards, screenshots and forms win.
+ *   follows them — sit at the lowest levels so cards, screenshots and forms
+ *   win outright.
  *
  * Values are plain wrapper opacities multiplied over the same faint
  * `.bg-grid` lines, so light and dark themes inherit the texture unchanged.
  */
 const GRID_OPACITY: Record<string, number> = {
-  home: 0.7,
-  about: 0.6,
-  skills: 0.6,
-  education: 0.6,
-  projects: 0.35,
-  contact: 0.35,
+  home: 0.6,
+  about: 0.34,
+  skills: 0.34,
+  education: 0.34,
+  projects: 0.18,
+  contact: 0.22,
 };
 
 /** Used when no portfolio section matches (e.g. a route without sections). */
-const FALLBACK_OPACITY = 0.6;
+const FALLBACK_OPACITY = 0.34;
 
 /**
  * Shared full-page engineering-grid backdrop.
